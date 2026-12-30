@@ -1,145 +1,188 @@
 # Security Audit and Hardening Automation Suite
 
-A modular Bash utility for **defensive Linux security auditing**. It checks common configuration weaknesses, writes timestamped reports, and offers a limited opt-in remediation mode.
+## Project Overview
 
-## Project structure
+The **Security Audit and Hardening Automation Suite** is a Linux security automation tool developed using Bash scripting. It helps system administrators identify common security vulnerabilities, detect system misconfigurations, and apply selected security hardening measures.
+
+The tool automates security auditing, generates timestamped reports, and supports configurable security policies.
+
+## Objectives
+
+- Automate Linux system security auditing.
+- Identify common security weaknesses and misconfigurations.
+- Check password policies and SSH security settings.
+- Detect open network ports and world-writable files.
+- Generate detailed security logs with severity levels.
+- Provide optional automated remediation.
+- Support reusable security policies through configuration files.
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Bash | Automation scripting |
+| Linux | Operating system |
+| SSH | Remote access security checks |
+| AWK and SED | Configuration processing |
+| GREP and FIND | Security checks |
+| CHMOD and STAT | File permission auditing |
+
+## Project Structure
 
 ```text
-security-audit-hardening-suite/
+Security-Audit-Hardening-Suite/
+│
 ├── security_audit.sh
+│
 ├── config/
 │   └── security.conf
+│
 ├── logs/
 │   └── .gitkeep
+│
 └── README.md
 ```
 
-## Features
+## Security Checks Implemented
 
-The suite includes seven checks:
+The suite performs seven security checks:
 
-1. **Password aging policy** — checks `PASS_MAX_DAYS` in `/etc/login.defs`.
-2. **Password quality policy** — checks `minlen` in `/etc/security/pwquality.conf`.
-3. **SSH root login** — checks whether effective `PermitRootLogin` is `no`.
-4. **Listening ports/services** — lists listening TCP/UDP sockets using `ss`.
-5. **World-writable files** — identifies regular files writable by everyone in configured directories.
-6. **Critical account-file permissions** — checks `/etc/passwd`, `/etc/group`, `/etc/shadow`, and `/etc/gshadow`.
-7. **Empty password fields** — checks `/etc/shadow` when readable.
+1. **Password Aging Policy:** Checks the maximum password age configured in Linux.
+2. **Password Quality Policy:** Checks the minimum password length configuration.
+3. **SSH Root Login:** Identifies whether direct root login through SSH is disabled.
+4. **Open Port Detection:** Lists active listening TCP and UDP sockets.
+5. **World-Writable File Detection:** Identifies files that can be modified by all users.
+6. **File Permission Audit:** Checks permissions of important Linux account files.
+7. **Empty Password Detection:** Identifies accounts with empty password fields when the shadow file is accessible.
 
-Each finding is logged with a timestamp, severity (`INFO`, `MEDIUM`, `HIGH`, or `CRITICAL`), and a description. Remediation actions are logged as well.
+## Installation and Execution
 
-## Requirements
-
-- Linux (Ubuntu/Debian or CentOS/RHEL family)
-- Bash 4+
-- Standard utilities: `awk`, `find`, `grep`, `sed`, `stat`, `chmod`, `cp`
-- `ss` from iproute2 for the listening-socket check
-- Root privileges only for full account-file checks and remediation
-
-The audit is designed to skip checks when required tools or permissions are unavailable. No package installation is performed automatically.
-
-## Installation
+### Step 1: Clone the Repository
 
 ```bash
-unzip security-audit-hardening-suite.zip
-cd security-audit-hardening-suite
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+### Step 2: Enter the Project Directory
+
+```bash
+cd Security-Audit-Hardening-Suite
+```
+
+If the project is inside a nested folder, enter that folder first.
+
+### Step 3: Give Execution Permission
+
+```bash
 chmod +x security_audit.sh
 ```
 
-## Usage
-
-Read-only standard audit:
+### Step 4: Run the Security Audit
 
 ```bash
 ./security_audit.sh
 ```
 
-Quick profile (scans `/etc` for world-writable files):
+For complete account-file checks, use appropriate administrator privileges.
+
+## Available Scan Profiles
 
 ```bash
 ./security_audit.sh --profile quick
 ```
 
-Thorough profile (expands the world-writable scan paths):
+```bash
+./security_audit.sh --profile standard
+```
 
 ```bash
 ./security_audit.sh --profile thorough
 ```
 
-Use a different policy file:
+- Quick: Scans a smaller set of directories.
+- Standard: Uses configured scan directories.
+- Thorough: Expands the directory scan.
 
-```bash
-./security_audit.sh --config ./config/security.conf
-```
+## Remediation Mode
 
-Explicitly request the limited remediation mode:
+The suite provides an optional remediation mode to apply selected security configurations.
 
 ```bash
 sudo ./security_audit.sh --profile standard --remediate
 ```
 
-Reports are written to `logs/audit-YYYY-MM-DD_HH-MM-SS.log`.
+Remediation includes selected password policy configuration, SSH root-login hardening, and critical account-file permission corrections.
 
-## Remediation behaviour and safety
+The script creates backups of existing configuration files before modifying them.
 
-Audit mode is read-only. Remediation is never automatic unless `--remediate` is supplied.
-
-The remediation mode is intentionally limited:
-- Sets the default `PASS_MAX_DAYS` value in `/etc/login.defs`.
-- Configures `minlen` in `/etc/security/pwquality.conf`. The administrator must verify that the PAM stack actually uses the quality module.
-- Writes an SSH drop-in setting `PermitRootLogin no`; validates the SSH configuration when `sshd` is available and attempts a service reload.
-- Corrects baseline permissions on the four critical account files.
-
-Before changing an existing file, the script creates a timestamped backup beside it. Existing user password expiry settings are not retroactively changed by editing `/etc/login.defs`.
-
-**Important:** Review findings and backups before remediation. Keep an existing non-root administrative SSH session open while validating SSH changes. The tool does not automatically change firewall rules, stop network services, or bulk-change permissions on world-writable files because those actions can interrupt legitimate services or break applications.
+**Note:** Always review findings and backups before applying changes to a production system.
 
 ## Configuration
 
-Edit `config/security.conf` to customize:
-- `MAX_PASSWORD_DAYS`
-- `MIN_PASSWORD_LENGTH`
-- `SCAN_PATHS`
-- `WORLD_WRITABLE_LIMIT`
+Security policies can be customized through:
 
-The configuration file is sourced as Bash. Only use a configuration file you trust.
+`config/security.conf`
+
+The configuration file includes:
+
+- Maximum password age.
+- Minimum password length.
+- Directories to scan.
+- Maximum number of world-writable findings displayed.
+
+## Logging and Reporting
+
+The automation suite generates timestamped audit reports.
+
+Each log entry contains:
+
+- Date and time.
+- Severity level.
+- Security finding.
+- Remediation information, where applicable.
+
+Reports are stored in the `logs/` directory.
 
 ## Testing
 
-Syntax-check the script:
+Check Bash syntax:
 
 ```bash
 bash -n security_audit.sh
 ```
 
-Run the read-only audit:
+Run a quick audit:
 
 ```bash
 ./security_audit.sh --profile quick
 ```
 
-Check the latest report:
+View generated reports:
 
 ```bash
 ls -lt logs/
-cat logs/audit-*.log
 ```
 
-For full account checks, run the audit with appropriate privileges on a disposable Linux VM or test machine first.
+## Real-World Applications
+
+- Linux server security auditing.
+- System administration.
+- Security configuration monitoring.
+- Baseline security hardening.
+- Identifying common system misconfigurations.
 
 ## Limitations
 
-- This is a baseline checker, not a vulnerability scanner or compliance certification tool.
-- A listening port is reported for administrator review; the script does not decide whether a service is unauthorized.
-- World-writable files are identified but not automatically changed.
-- Password-quality enforcement depends on PAM integration and distribution configuration.
-- SSH configuration precedence can vary by distribution and existing `Include` directives.
-- The tool should be tested against the target distribution before production use.
+- The tool performs baseline security checks and is not a complete vulnerability scanner.
+- Some checks require administrator privileges.
+- Password quality enforcement depends on the system's PAM configuration.
+- Listening ports require administrator review.
+- Bulk permission changes are intentionally not automated.
 
-## Concepts demonstrated
+## Conclusion
 
-Bash functions, arrays, conditionals, loops, command-line argument parsing, external Linux commands, configuration files, logging, backups, permission checks, and opt-in remediation.
+The Security Audit and Hardening Automation Suite demonstrates how Bash scripting can automate repetitive Linux security auditing tasks.
 
-## Reference
+It improves the consistency of security checks, provides structured reporting, and offers controlled remediation options for common security misconfigurations.
 
-- GNU Bash Reference Manual: https://www.gnu.org/software/bash/manual/
+**Developed as a Linux Security Automation Project.**
